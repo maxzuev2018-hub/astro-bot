@@ -157,7 +157,8 @@ async def process_astro(req: AstroReq):
 
         if req.mode == "forecast":
             zodiac = req.zodiac if req.zodiac else detect_zodiac(req.birthdate)
-            cache_key = f"forecast:{req.user_id}:{clean_name}:{zodiac}:{req.birthdate}:{today_str}"
+            cache_key = f"forecast:{req.user_id}:{clean_name}:{zodiac}:{today_str}"
+
             
             cached = conn.execute("SELECT badge, response_text FROM cache WHERE cache_key = ?", (cache_key,)).fetchone()
             if cached:
