@@ -109,7 +109,7 @@ def detect_zodiac(bdate: str) -> str:
         if (m, d) < (month, day):
             return sign
     return "Козерог"
-    def calculate_natal_chart(name: str, bdate: str, btime: str, unknown_time: bool, city: str):
+def calculate_natal_chart(name: str, bdate: str, btime: str, unknown_time: bool, city: str):
     location = geolocator.geocode(city)
     if not location:
         raise ValueError(f"Не удалось найти город «{city}». Попробуйте указать ближайший крупный город.")
