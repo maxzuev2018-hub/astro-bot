@@ -8,31 +8,29 @@
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
         body { min-height: 100vh; background: radial-gradient(ellipse at bottom, #1b2735 0%, #090a0f 100%); color: #f8fafc; padding: 20px 16px 40px; overflow-x: hidden; position: relative; }
-        .stars { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; background-image: radial-gradient(2px 2px at 20px 30px, #fff, transparent), radial-gradient(2px 2px at 80px 120px, #a5b4fc, transparent), radial-gradient(1.5px 1.5px at 160px 60px, #fde047, transparent); background-size: 350px 250px; animation: twinkle 6s infinite alternate ease-in-out; }
-        @keyframes twinkle { 0% { opacity: 0.45; } 100% { opacity: 0.95; } }
-        .container { max-width: 440px; margin: 0 auto; position: relative; z-index: 1; }
+        .stars { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; background-image: radial-gradient(2px 2px at 20px 30px, #fff, transparent), radial-gradient(2px 2px at 80px 120px, #a5b4fc, transparent), radial-gradient(1.5px 1.5px at 160px 60px, #fde047, transparent); background-size: 350px 250px; }
+        .container { max-width: 440px; margin: 0 auto; position: relative; z-index: 2; }
         .header { text-align: center; margin-bottom: 18px; }
-        .moon-icon { font-size: 40px; display: inline-block; animation: float 4s ease-in-out infinite; }
-        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
-        h1 { font-size: 22px; font-weight: 700; margin-top: 6px; background: linear-gradient(90deg, #e0e7ff, #c084fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-        .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 16px; padding: 5px; margin-bottom: 16px; }
-        .tab-btn { padding: 11px 8px; border: none; border-radius: 12px; font-size: 14px; font-weight: 600; color: #94a3b8; background: transparent; cursor: pointer; transition: all 0.25s; }
-        .tab-btn.active { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35); }
-        .card { background: rgba(255, 255, 255, 0.06); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 20px; padding: 18px; margin-bottom: 16px; }
+        .moon-icon { font-size: 40px; display: inline-block; }
+        h1 { font-size: 22px; font-weight: 700; margin-top: 6px; color: #e0e7ff; }
+        .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 16px; padding: 5px; margin-bottom: 16px; }
+        .tab-btn { padding: 12px 8px; border: none; border-radius: 12px; font-size: 14px; font-weight: 600; color: #94a3b8; background: transparent; cursor: pointer; }
+        .tab-btn.active { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; }
+        .card { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 20px; padding: 18px; margin-bottom: 16px; }
         label { display: block; font-size: 13px; color: #94a3b8; margin-bottom: 6px; margin-top: 12px; }
         label:first-child { margin-top: 0; }
-        input[type="text"], input[type="date"], input[type="time"], select { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15); background: rgba(15, 23, 42, 0.75); color: #fff; font-size: 15px; outline: none; }
+        input[type="text"], input[type="date"], input[type="time"], select { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15); background: rgba(15, 23, 42, 0.85); color: #fff; font-size: 15px; outline: none; }
         input:disabled { opacity: 0.45; }
         .divider { text-align: center; font-size: 12px; color: #64748b; margin: 12px 0 4px; }
-        .checkbox-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; color: #cbd5e1; cursor: pointer; }
+        .checkbox-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: #cbd5e1; cursor: pointer; }
         .checkbox-row input { width: 16px; height: 16px; accent-color: #8b5cf6; }
         .action-btn { padding: 14px; border: none; border-radius: 14px; font-size: 15px; font-weight: 600; color: #fff; cursor: pointer; width: 100%; margin-top: 18px; }
-        .action-btn:active { transform: scale(0.96); }
-        .btn-day { background: linear-gradient(135deg, #6366f1, #8b5cf6); box-shadow: 0 4px 15px rgba(99, 102, 241, 0.35); }
-        .btn-natal { background: linear-gradient(135deg, #6366f1, #a855f7, #ec4899); box-shadow: 0 4px 18px rgba(168, 85, 247, 0.4); }
+        .btn-day { background: linear-gradient(135deg, #6366f1, #8b5cf6); }
+        .btn-natal { background: linear-gradient(135deg, #6366f1, #a855f7, #ec4899); }
         .hidden { display: none !important; }
+        .err-box { display: none; background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; color: #fecaca; padding: 12px; border-radius: 12px; font-size: 13px; margin-top: 12px; text-align: center; }
         .loader-box { display: none; text-align: center; padding: 28px 10px; }
-        .orb { width: 54px; height: 54px; margin: 0 auto 14px; border-radius: 50%; border: 3px solid transparent; border-top-color: #c084fc; border-bottom-color: #6366f1; animation: spin 1.1s linear infinite; }
+        .orb { width: 50px; height: 50px; margin: 0 auto 14px; border-radius: 50%; border: 3px solid transparent; border-top-color: #c084fc; border-bottom-color: #6366f1; animation: spin 1.1s linear infinite; }
         @keyframes spin { 100% { transform: rotate(360deg); } }
         .result-box { display: none; }
         .badge { display: inline-block; padding: 4px 12px; border-radius: 99px; background: rgba(168, 85, 247, 0.25); color: #e9d5ff; font-size: 13px; font-weight: 600; margin-bottom: 10px; }
@@ -47,8 +45,8 @@
             <h1>Звездный проводник</h1>
         </div>
         <div class="tabs">
-            <button id="tabForecast" class="tab-btn active" onclick="switchMode('forecast')">✨ Прогноз на день</button>
-            <button id="tabNatal" class="tab-btn" onclick="switchMode('natal')">🌌 Натальная карта</button>
+            <button type="button" id="tabForecast" class="tab-btn active">✨ Прогноз на день</button>
+            <button type="button" id="tabNatal" class="tab-btn">🌌 Натальная карта</button>
         </div>
         <div class="card">
             <label>Ваше имя</label>
@@ -67,20 +65,22 @@
                     <option value="Стрелец">♐ Стрелец</option><option value="Козерог">♑ Козерог</option>
                     <option value="Водолей">♒ Водолей</option><option value="Рыбы">♓ Рыбы</option>
                 </select>
-                <button class="action-btn btn-day" onclick="submitAstro('forecast')">✨ Узнать прогноз на сегодня</button>
+                <button type="button" id="btnForecast" class="action-btn btn-day">✨ Узнать прогноз на сегодня</button>
             </div>
 
             <div id="natalFields" class="hidden">
                 <label>Точное время рождения</label>
                 <input id="birthtime" type="time">
                 <label class="checkbox-row">
-                    <input id="unknownTime" type="checkbox" onchange="document.getElementById('birthtime').disabled = this.checked">
+                    <input id="unknownTime" type="checkbox">
                     Не знаю точное время рождения
                 </label>
                 <label>Город рождения</label>
                 <input id="city" type="text" placeholder="Например: Санкт-Петербург">
-                <button class="action-btn btn-natal" onclick="submitAstro('natal')">🌌 Рассчитать натальную карту</button>
+                <button type="button" id="btnNatal" class="action-btn btn-natal">🌌 Рассчитать натальную карту</button>
             </div>
+
+            <div id="errBox" class="err-box"></div>
         </div>
 
         <div id="loader" class="card loader-box">
@@ -94,63 +94,100 @@
     </div>
 
     <script>
-        const tg = window.Telegram.WebApp;
-        tg.ready(); tg.expand();
-        if (localStorage.getItem('astro_name')) document.getElementById('name').value = localStorage.getItem('astro_name');
-        else if (tg.initDataUnsafe?.user?.first_name) document.getElementById('name').value = tg.initDataUnsafe.user.first_name;
-        if (localStorage.getItem('astro_date')) document.getElementById('birthdate').value = localStorage.getItem('astro_date');
-        if (localStorage.getItem('astro_time')) document.getElementById('birthtime').value = localStorage.getItem('astro_time');
-        if (localStorage.getItem('astro_city')) document.getElementById('city').value = localStorage.getItem('astro_city');
+        var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+        if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
 
-        function switchMode(mode) {
-            if (tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
-            document.getElementById('resultCard').style.display = 'none';
-            const isF = mode === 'forecast';
-            document.getElementById('tabForecast').classList.toggle('active', isF);
-            document.getElementById('tabNatal').classList.toggle('active', !isF);
-            document.getElementById('forecastFields').classList.toggle('hidden', !isF);
-            document.getElementById('natalFields').classList.toggle('hidden', isF);
+        function showErr(msg) {
+            var box = document.getElementById('errBox');
+            box.innerText = msg;
+            box.style.display = 'block';
+        }
+        function hideErr() {
+            document.getElementById('errBox').style.display = 'none';
         }
 
-        async function submitAstro(mode) {
-            const name = document.getElementById('name').value.trim() || 'Друг';
-            const birthdate = document.getElementById('birthdate').value;
-            const zodiac = document.getElementById('zodiac').value;
-            const birthtime = document.getElementById('birthtime').value;
-            const unknown_time = document.getElementById('unknownTime').checked;
-            const city = document.getElementById('city').value.trim();
-
-            if (mode === 'forecast' && !birthdate && !zodiac) return tg.showAlert('Укажите дату рождения или выберите знак зодиака.');
-            if (mode === 'natal') {
-                if (!birthdate) return tg.showAlert('Укажите дату рождения.');
-                if (!unknown_time && !birthtime) return tg.showAlert('Укажите время рождения или отметьте галочку.');
-                if (!city) return tg.showAlert('Укажите город рождения.');
+        try {
+            if (localStorage.getItem('astro_name')) document.getElementById('name').value = localStorage.getItem('astro_name');
+            else if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name) {
+                document.getElementById('name').value = tg.initDataUnsafe.user.first_name;
             }
-            if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
-            localStorage.setItem('astro_name', name);
-            if (birthdate) localStorage.setItem('astro_date', birthdate);
-            if (birthtime) localStorage.setItem('astro_time', birthtime);
-            if (city) localStorage.setItem('astro_city', city);
+            if (localStorage.getItem('astro_date')) document.getElementById('birthdate').value = localStorage.getItem('astro_date');
+            if (localStorage.getItem('astro_time')) document.getElementById('birthtime').value = localStorage.getItem('astro_time');
+            if (localStorage.getItem('astro_city')) document.getElementById('city').value = localStorage.getItem('astro_city');
+        } catch (e) {}
+
+        document.getElementById('tabForecast').onclick = function() {
+            hideErr();
+            document.getElementById('resultCard').style.display = 'none';
+            document.getElementById('tabForecast').classList.add('active');
+            document.getElementById('tabNatal').classList.remove('active');
+            document.getElementById('forecastFields').classList.remove('hidden');
+            document.getElementById('natalFields').classList.add('hidden');
+        };
+
+        document.getElementById('tabNatal').onclick = function() {
+            hideErr();
+            document.getElementById('resultCard').style.display = 'none';
+            document.getElementById('tabNatal').classList.add('active');
+            document.getElementById('tabForecast').classList.remove('active');
+            document.getElementById('natalFields').classList.remove('hidden');
+            document.getElementById('forecastFields').classList.add('hidden');
+        };
+
+        document.getElementById('unknownTime').onchange = function() {
+            document.getElementById('birthtime').disabled = this.checked;
+        };
+
+        async function runAstro(mode) {
+            hideErr();
+            var name = document.getElementById('name').value.trim() || 'Друг';
+            var birthdate = document.getElementById('birthdate').value;
+            var zodiac = document.getElementById('zodiac').value;
+            var birthtime = document.getElementById('birthtime').value;
+            var unknown_time = document.getElementById('unknownTime').checked;
+            var city = document.getElementById('city').value.trim();
+
+            if (mode === 'forecast' && !birthdate && !zodiac) {
+                return showErr('Пожалуйста, укажите дату рождения или выберите знак зодиака.');
+            }
+            if (mode === 'natal') {
+                if (!birthdate) return showErr('Укажите дату рождения.');
+                if (!unknown_time && !birthtime) return showErr('Укажите время рождения или отметьте галочку.');
+                if (!city) return showErr('Укажите город рождения.');
+            }
+
+            try {
+                localStorage.setItem('astro_name', name);
+                if (birthdate) localStorage.setItem('astro_date', birthdate);
+                if (birthtime) localStorage.setItem('astro_time', birthtime);
+                if (city) localStorage.setItem('astro_city', city);
+            } catch (e) {}
 
             document.getElementById('resultCard').style.display = 'none';
             document.getElementById('loader').style.display = 'block';
+
+            var uid = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user.id : 0;
+
             try {
-                const resp = await fetch('/api/astro', {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ user_id: tg.initDataUnsafe?.user?.id || 0, mode, name, birthdate, birthtime, unknown_time, city, zodiac })
+                var resp = await fetch('/api/astro', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: uid, mode: mode, name: name, birthdate: birthdate, birthtime: birthtime, unknown_time: unknown_time, city: city, zodiac: zodiac })
                 });
-                const data = await resp.json();
+                var data = await resp.json();
                 document.getElementById('loader').style.display = 'none';
-                if (data.error) return tg.showAlert(data.error);
+                if (data.error) return showErr(data.error);
                 document.getElementById('zodiacBadge').innerText = data.badge;
                 document.getElementById('resultText').innerText = data.text;
                 document.getElementById('resultCard').style.display = 'block';
-                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
             } catch (e) {
                 document.getElementById('loader').style.display = 'none';
-                tg.showAlert('Ошибка соединения с сервером.');
+                showErr('Ошибка связи с сервером: ' + e.message);
             }
         }
+
+        document.getElementById('btnForecast').onclick = function() { runAstro('forecast'); };
+        document.getElementById('btnNatal').onclick = function() { runAstro('natal'); };
     </script>
 </body>
 </html>
