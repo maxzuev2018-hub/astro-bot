@@ -94,6 +94,7 @@ class AstroReq(BaseModel):
     unknown_time: bool = False
     city: str = ""
     zodiac: str = ""
+    local_date: str = ""
 
 def detect_zodiac(bdate: str) -> str:
     dt = datetime.strptime(bdate, "%Y-%m-%d")
@@ -151,7 +152,7 @@ def calculate_natal_chart(name: str, bdate: str, btime: str, unknown_time: bool,
 @app.post("/api/astro")
 async def process_astro(req: AstroReq):
     try:
-        today_str = datetime.now().strftime("%d.%m.%Y")
+        today_str = req.local_date.strip() if req.local_date.strip() else datetime.now().strftime("%d.%m.%Y")
         clean_name = req.name.strip().lower()
 
         if req.mode == "forecast":
