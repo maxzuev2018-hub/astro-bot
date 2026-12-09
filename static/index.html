@@ -20,6 +20,7 @@
         label:first-child { margin-top: 0; }
         input[type="text"], input[type="date"], input[type="time"], select { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15); background: rgba(15, 23, 42, 0.85); color: #fff; font-size: 15px; outline: none; }
         input:disabled { opacity: 0.45; }
+        .hint { font-size: 11.5px; color: #64748b; margin-top: 5px; line-height: 1.4; }
         .divider { text-align: center; font-size: 12px; color: #64748b; margin: 12px 0 4px; }
         .checkbox-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: #cbd5e1; cursor: pointer; }
         .checkbox-row input { width: 16px; height: 16px; accent-color: #8b5cf6; }
@@ -76,6 +77,7 @@
                 </label>
                 <label>Город рождения</label>
                 <input id="city" type="text" placeholder="Например: Санкт-Петербург">
+                <div class="hint">Если вашего посёлка или деревни нет в базе, укажите ближайший город или районный центр.</div>
                 <button type="button" class="action-btn btn-natal" onclick="runAstro('natal')">🌌 Рассчитать натальную карту</button>
             </div>
 
@@ -110,14 +112,21 @@
             document.getElementById('natalFields').classList.toggle('hidden', isF);
         }
 
-        async function runAstro(mode) {
+        try {
+            if (localStorage.getItem('astro_name')) document.getElementById('name').value = localStorage.getItem('astro_name');
+            if (localStorage.getItem('astro_date')) document.getElementById('birthdate').value = localStorage.getItem('astro_date');
+            if (localStorage.getItem('astro_time')) document.getElementById('birthtime').value = localStorage.getItem('astro_time');
+            if (localStorage.getItem('astro_city')) document.getElementById('city').value = localStorage.getItem('astro_city');
+        } catch (e) {}
+
+        function runAstro(mode) {
             hideErr();
-            var name = document.getElementById('name').value.trim() || 'Друг';
+            var name = document.getElementById('name').value.replace(/^\s+|\s+$/g, '') || 'Друг';
             var birthdate = document.getElementById('birthdate').value;
             var zodiac = document.getElementById('zodiac').value;
             var birthtime = document.getElementById('birthtime').value;
             var unknown_time = document.getElementById('unknownTime').checked;
-            var city = document.getElementById('city').value.trim();
+            var city = document.getElementById('city').value.replace(/^\s+|\s+$/g, '');
 
             if (mode === 'forecast' && !birthdate && !zodiac) {
                 return showErr('Пожалуйста, укажите дату рождения или выберите знак зодиака.');
@@ -128,31 +137,48 @@
                 if (!city) return showErr('Укажите город рождения.');
             }
 
+            try {
+                localStorage.setItem('astro_name', name);
+                if (birthdate) localStorage.setItem('astro_date', birthdate);
+                if (birthtime) localStorage.setItem('astro_time', birthtime);
+                if (city) localStorage.setItem('astro_city', city);
+            } catch (e) {}
+
             document.getElementById('resultCard').style.display = 'none';
             document.getElementById('loader').style.display = 'block';
 
             var uid = 0;
             try { uid = window.Telegram.WebApp.initDataUnsafe.user.id || 0; } catch (e) {}
 
-            try {
-                var resp = await fetch('/api/astro', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ user_id: uid, mode: mode, name: name, birthdate: birthdate, birthtime: birthtime, unknown_time: unknown_time, city: city, zodiac: zodiac })
-                });
-                var data = await resp.json();
-                document.getElementById('loader').style.display = 'none';
-                if (data.error) return showErr(data.error);
-                document.getElementById('zodiacBadge').innerText = data.badge;
-                document.getElementById('resultText').innerText = data.text;
-                document.getElementById('resultCard').style.display = 'block';
-            } catch (e) {
-                document.getElementById('loader').style.display = 'none';
-                showErr('Ошибка: ' + e.message);
-            }
+            var now = new Date();
+            var local_date = ('0' + now.getDate()).slice(-2) + '.' + ('0' + (now.getMonth() + 1)).slice(-2) + '.' + now.getFullYear();
+
+            var xhr = new XMLHttpRequest();
+            xhr.open('POST', '/api/astro', true);
+            xhr.setRequestHeader('Content-Type', 'application/json');
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState === 4) {
+                    document.getElementById('loader').style.display = 'none';
+                    if (xhr.status === 200) {
+                        try {
+                            var data = JSON.parse(xhr.responseText);
+                            if (data.error) return showErr(data.error);
+                            document.getElementById('zodiacBadge').innerText = data.badge;
+                            document.getElementById('resultText').innerText = data.text;
+                            document.getElementById('resultCard').style.display = 'block';
+                        } catch (e) { showErr('Ошибка ответа: ' + e.message); }
+                    } else {
+                        showErr('Ошибка сервера: ' + xhr.status);
+                    }
+                }
+            };
+            xhr.send(JSON.stringify({
+                user_id: uid, mode: mode, name: name, birthdate: birthdate,
+                birthtime: birthtime, unknown_time: unknown_time, city: city,
+                zodiac: zodiac, local_date: local_date
+            }));
         }
     </script>
-    <script src="https://telegram.org" async onload="try{Telegram.WebApp.ready();Telegram.WebApp.expand();}catch(e){}"></script>
+    <script src="https://telegram.org" async onload="try{Telegram.WebApp.ready();Telegram.WebApp.expand();if(!document.getElementById('name').value && Telegram.WebApp.initDataUnsafe.user.first_name)document.getElementById('name').value=Telegram.WebApp.initDataUnsafe.user.first_name;}catch(e){}"></script>
 </body>
 </html>
-
