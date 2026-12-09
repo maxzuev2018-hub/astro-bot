@@ -74,6 +74,14 @@ conn.execute("""
         user_id INTEGER, mode TEXT, details TEXT, created_at TEXT
     )
 """)
+conn.execute("""
+    CREATE TABLE IF NOT EXISTS cache (
+        cache_key TEXT PRIMARY KEY,
+        badge TEXT,
+        response_text TEXT,
+        created_at TEXT
+    )
+""")
 conn.commit()
 app = FastAPI()
 
@@ -101,8 +109,7 @@ def detect_zodiac(bdate: str) -> str:
         if (m, d) < (month, day):
             return sign
     return "Козерог"
-
-def calculate_natal_chart(name: str, bdate: str, btime: str, unknown_time: bool, city: str):
+    def calculate_natal_chart(name: str, bdate: str, btime: str, unknown_time: bool, city: str):
     location = geolocator.geocode(city)
     if not location:
         raise ValueError(f"Не удалось найти город «{city}». Попробуйте указать ближайший крупный город.")
@@ -145,8 +152,16 @@ def calculate_natal_chart(name: str, bdate: str, btime: str, unknown_time: bool,
 async def process_astro(req: AstroReq):
     try:
         today_str = datetime.now().strftime("%d.%m.%Y")
+        clean_name = req.name.strip().lower()
+
         if req.mode == "forecast":
             zodiac = req.zodiac if req.zodiac else detect_zodiac(req.birthdate)
+            cache_key = f"forecast:{req.user_id}:{clean_name}:{zodiac}:{req.birthdate}:{today_str}"
+            
+            cached = conn.execute("SELECT badge, response_text FROM cache WHERE cache_key = ?", (cache_key,)).fetchone()
+            if cached:
+                return {"badge": cached[0], "text": cached[1]}
+
             conn.execute("INSERT INTO logs (user_id, mode, details, created_at) VALUES (?, ?, ?, ?)",
                          (req.user_id, "forecast", zodiac, datetime.now().isoformat()))
             conn.commit()
@@ -157,6 +172,14 @@ async def process_astro(req: AstroReq):
 Требования: обратись по имени, разбей на блоки (Общий фон дня, Дела и финансы, Отношения, Совет звезд), пиши тепло и без фатализма (800–1100 символов)."""
             badge_text = f"✨ {zodiac} • Прогноз на {today_str}"
         else:
+            clean_city = req.city.strip().lower()
+            time_part = "unknown" if req.unknown_time else req.birthtime
+            cache_key = f"natal:{clean_name}:{req.birthdate}:{time_part}:{clean_city}"
+
+            cached = conn.execute("SELECT badge, response_text FROM cache WHERE cache_key = ?", (cache_key,)).fetchone()
+            if cached:
+                return {"badge": cached[0], "text": cached[1]}
+
             chart_text, search_queries, resolved_city = calculate_natal_chart(
                 req.name, req.birthdate, req.birthtime, req.unknown_time, req.city
             )
@@ -180,7 +203,13 @@ async def process_astro(req: AstroReq):
             ],
             temperature=0.65
         )
-        return {"badge": badge_text, "text": res.choices[0].message.content}
+        answer_text = res.choices[0].message.content
+
+        conn.execute("INSERT OR REPLACE INTO cache (cache_key, badge, response_text, created_at) VALUES (?, ?, ?, ?)",
+                     (cache_key, badge_text, answer_text, datetime.now().isoformat()))
+        conn.commit()
+
+        return {"badge": badge_text, "text": answer_text}
     except Exception as e:
         return {"error": f"Ошибка при расчёте: {str(e)}"}
 
@@ -212,4 +241,3 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
-    
