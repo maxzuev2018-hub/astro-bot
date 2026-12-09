@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Астро-помощник</title>
-    <script src="https://telegram.org"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
         body { min-height: 100vh; background: radial-gradient(ellipse at bottom, #1b2735 0%, #090a0f 100%); color: #f8fafc; padding: 20px 16px 40px; overflow-x: hidden; position: relative; }
@@ -28,7 +27,7 @@
         .btn-day { background: linear-gradient(135deg, #6366f1, #8b5cf6); }
         .btn-natal { background: linear-gradient(135deg, #6366f1, #a855f7, #ec4899); }
         .hidden { display: none !important; }
-        .err-box { display: none; background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; color: #fecaca; padding: 12px; border-radius: 12px; font-size: 13px; margin-top: 12px; text-align: center; }
+        .err-box { display: none; background: rgba(239, 68, 68, 0.25); border: 1px solid #ef4444; color: #fecaca; padding: 12px; border-radius: 12px; font-size: 13px; margin-top: 12px; text-align: center; }
         .loader-box { display: none; text-align: center; padding: 28px 10px; }
         .orb { width: 50px; height: 50px; margin: 0 auto 14px; border-radius: 50%; border: 3px solid transparent; border-top-color: #c084fc; border-bottom-color: #6366f1; animation: spin 1.1s linear infinite; }
         @keyframes spin { 100% { transform: rotate(360deg); } }
@@ -45,8 +44,8 @@
             <h1>Звездный проводник</h1>
         </div>
         <div class="tabs">
-            <button type="button" id="tabForecast" class="tab-btn active">✨ Прогноз на день</button>
-            <button type="button" id="tabNatal" class="tab-btn">🌌 Натальная карта</button>
+            <button type="button" id="tabForecast" class="tab-btn active" onclick="switchMode('forecast')">✨ Прогноз на день</button>
+            <button type="button" id="tabNatal" class="tab-btn" onclick="switchMode('natal')">🌌 Натальная карта</button>
         </div>
         <div class="card">
             <label>Ваше имя</label>
@@ -65,19 +64,19 @@
                     <option value="Стрелец">♐ Стрелец</option><option value="Козерог">♑ Козерог</option>
                     <option value="Водолей">♒ Водолей</option><option value="Рыбы">♓ Рыбы</option>
                 </select>
-                <button type="button" id="btnForecast" class="action-btn btn-day">✨ Узнать прогноз на сегодня</button>
+                <button type="button" class="action-btn btn-day" onclick="runAstro('forecast')">✨ Узнать прогноз на сегодня</button>
             </div>
 
             <div id="natalFields" class="hidden">
                 <label>Точное время рождения</label>
                 <input id="birthtime" type="time">
                 <label class="checkbox-row">
-                    <input id="unknownTime" type="checkbox">
+                    <input id="unknownTime" type="checkbox" onchange="document.getElementById('birthtime').disabled=this.checked">
                     Не знаю точное время рождения
                 </label>
                 <label>Город рождения</label>
                 <input id="city" type="text" placeholder="Например: Санкт-Петербург">
-                <button type="button" id="btnNatal" class="action-btn btn-natal">🌌 Рассчитать натальную карту</button>
+                <button type="button" class="action-btn btn-natal" onclick="runAstro('natal')">🌌 Рассчитать натальную карту</button>
             </div>
 
             <div id="errBox" class="err-box"></div>
@@ -85,7 +84,7 @@
 
         <div id="loader" class="card loader-box">
             <div class="orb"></div>
-            <div id="loaderText" style="color: #cbd5e1; font-size: 14px;">Сверяюсь со звездами...</div>
+            <div style="color: #cbd5e1; font-size: 14px;">Сверяюсь со звездами...</div>
         </div>
         <div id="resultCard" class="card result-box">
             <div id="zodiacBadge" class="badge"></div>
@@ -94,49 +93,22 @@
     </div>
 
     <script>
-        var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
-        if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
-
         function showErr(msg) {
             var box = document.getElementById('errBox');
             box.innerText = msg;
             box.style.display = 'block';
         }
-        function hideErr() {
-            document.getElementById('errBox').style.display = 'none';
+        function hideErr() { document.getElementById('errBox').style.display = 'none'; }
+
+        function switchMode(mode) {
+            hideErr();
+            document.getElementById('resultCard').style.display = 'none';
+            var isF = (mode === 'forecast');
+            document.getElementById('tabForecast').classList.toggle('active', isF);
+            document.getElementById('tabNatal').classList.toggle('active', !isF);
+            document.getElementById('forecastFields').classList.toggle('hidden', !isF);
+            document.getElementById('natalFields').classList.toggle('hidden', isF);
         }
-
-        try {
-            if (localStorage.getItem('astro_name')) document.getElementById('name').value = localStorage.getItem('astro_name');
-            else if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name) {
-                document.getElementById('name').value = tg.initDataUnsafe.user.first_name;
-            }
-            if (localStorage.getItem('astro_date')) document.getElementById('birthdate').value = localStorage.getItem('astro_date');
-            if (localStorage.getItem('astro_time')) document.getElementById('birthtime').value = localStorage.getItem('astro_time');
-            if (localStorage.getItem('astro_city')) document.getElementById('city').value = localStorage.getItem('astro_city');
-        } catch (e) {}
-
-        document.getElementById('tabForecast').onclick = function() {
-            hideErr();
-            document.getElementById('resultCard').style.display = 'none';
-            document.getElementById('tabForecast').classList.add('active');
-            document.getElementById('tabNatal').classList.remove('active');
-            document.getElementById('forecastFields').classList.remove('hidden');
-            document.getElementById('natalFields').classList.add('hidden');
-        };
-
-        document.getElementById('tabNatal').onclick = function() {
-            hideErr();
-            document.getElementById('resultCard').style.display = 'none';
-            document.getElementById('tabNatal').classList.add('active');
-            document.getElementById('tabForecast').classList.remove('active');
-            document.getElementById('natalFields').classList.remove('hidden');
-            document.getElementById('forecastFields').classList.add('hidden');
-        };
-
-        document.getElementById('unknownTime').onchange = function() {
-            document.getElementById('birthtime').disabled = this.checked;
-        };
 
         async function runAstro(mode) {
             hideErr();
@@ -156,17 +128,11 @@
                 if (!city) return showErr('Укажите город рождения.');
             }
 
-            try {
-                localStorage.setItem('astro_name', name);
-                if (birthdate) localStorage.setItem('astro_date', birthdate);
-                if (birthtime) localStorage.setItem('astro_time', birthtime);
-                if (city) localStorage.setItem('astro_city', city);
-            } catch (e) {}
-
             document.getElementById('resultCard').style.display = 'none';
             document.getElementById('loader').style.display = 'block';
 
-            var uid = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user.id : 0;
+            var uid = 0;
+            try { uid = window.Telegram.WebApp.initDataUnsafe.user.id || 0; } catch (e) {}
 
             try {
                 var resp = await fetch('/api/astro', {
@@ -182,12 +148,11 @@
                 document.getElementById('resultCard').style.display = 'block';
             } catch (e) {
                 document.getElementById('loader').style.display = 'none';
-                showErr('Ошибка связи с сервером: ' + e.message);
+                showErr('Ошибка: ' + e.message);
             }
         }
-
-        document.getElementById('btnForecast').onclick = function() { runAstro('forecast'); };
-        document.getElementById('btnNatal').onclick = function() { runAstro('natal'); };
     </script>
+    <script src="https://telegram.org" async onload="try{Telegram.WebApp.ready();Telegram.WebApp.expand();}catch(e){}"></script>
 </body>
 </html>
+
