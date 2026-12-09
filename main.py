@@ -24,7 +24,7 @@ AI_MODEL = os.getenv("AI_MODEL", "openai/gpt-4o-mini")
 PORT = int(os.getenv("PORT", "8000"))
 # ==========================================================================
 
-client = OpenAI(api_key=PROXYAPI_KEY, base_url="https://proxyapi.ru")
+client = OpenAI(api_key=PROXYAPI_KEY, base_url="https://vsegpt.ru")
 geolocator = Nominatim(user_agent="astro_bot_webapp")
 tf = TimezoneFinder()
 
