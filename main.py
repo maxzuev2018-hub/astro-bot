@@ -21,11 +21,11 @@ PROXYAPI_KEY = os.getenv("PROXYAPI_KEY", "")
 ADMIN_ID = int(os.getenv("ADMIN_ID", "0"))
 WEBAPP_URL = os.getenv("WEBAPP_URL", "")
 AI_MODEL = os.getenv("AI_MODEL", "openai/gpt-4o-mini")
-PORT = int(os.getenv("PORT", "8000"))
+PORT = int(os.getenv("PORT", "3000"))
 # ==========================================================================
 
 client = OpenAI(api_key=PROXYAPI_KEY, base_url="https://vsegpt.ru")
-geolocator = Nominatim(user_agent="astro_bot_webapp")
+geolocator = Nominatim(user_agent="astro_bot_webapp_v1")
 tf = TimezoneFinder()
 
 SIGNS_RU = {
@@ -101,10 +101,11 @@ def detect_zodiac(bdate: str) -> str:
         if (m, d) < (month, day):
             return sign
     return "Козерог"
+
 def calculate_natal_chart(name: str, bdate: str, btime: str, unknown_time: bool, city: str):
     location = geolocator.geocode(city)
     if not location:
-        raise ValueError(f"Не удалось найти город «{city}». Уточните название.")
+        raise ValueError(f"Не удалось найти город «{city}». Попробуйте указать ближайший крупный город.")
     lat, lon = location.latitude, location.longitude
     tz_str = tf.timezone_at(lng=lon, lat=lat) or "Europe/Moscow"
     dt = datetime.strptime(bdate, "%Y-%m-%d")
@@ -142,46 +143,46 @@ def calculate_natal_chart(name: str, bdate: str, btime: str, unknown_time: bool,
 
 @app.post("/api/astro")
 async def process_astro(req: AstroReq):
-    today_str = datetime.now().strftime("%d.%m.%Y")
-    if req.mode == "forecast":
-        zodiac = req.zodiac if req.zodiac else detect_zodiac(req.birthdate)
-        conn.execute("INSERT INTO logs (user_id, mode, details, created_at) VALUES (?, ?, ?, ?)",
-                     (req.user_id, "forecast", zodiac, datetime.now().isoformat()))
-        conn.commit()
-        book_notes = find_book_hints([f"{zodiac} прогноз", f"{zodiac} характеристика"])
-        prompt = f"""Составь персональный прогноз на сегодня ({today_str}).
+    try:
+        today_str = datetime.now().strftime("%d.%m.%Y")
+        if req.mode == "forecast":
+            zodiac = req.zodiac if req.zodiac else detect_zodiac(req.birthdate)
+            conn.execute("INSERT INTO logs (user_id, mode, details, created_at) VALUES (?, ?, ?, ?)",
+                         (req.user_id, "forecast", zodiac, datetime.now().isoformat()))
+            conn.commit()
+            book_notes = find_book_hints([f"{zodiac} прогноз", f"{zodiac} характеристика"])
+            prompt = f"""Составь персональный прогноз на сегодня ({today_str}).
 Имя: {req.name}, Знак: {zodiac}, Дата рождения: {req.birthdate or 'не указана'}.
 Опирайся на отрывки книг:\n{book_notes}\n
 Требования: обратись по имени, разбей на блоки (Общий фон дня, Дела и финансы, Отношения, Совет звезд), пиши тепло и без фатализма (800–1100 символов)."""
-        badge_text = f"✨ {zodiac} • Прогноз на {today_str}"
-    else:
-        try:
+            badge_text = f"✨ {zodiac} • Прогноз на {today_str}"
+        else:
             chart_text, search_queries, resolved_city = calculate_natal_chart(
                 req.name, req.birthdate, req.birthtime, req.unknown_time, req.city
             )
-        except Exception as e:
-            return {"error": str(e)}
-        conn.execute("INSERT INTO logs (user_id, mode, details, created_at) VALUES (?, ?, ?, ?)",
-                     (req.user_id, "natal", f"{req.birthdate} {req.city}", datetime.now().isoformat()))
-        conn.commit()
-        book_notes = find_book_hints(search_queries, top_k=5)
-        time_note = "Время неизвестно (анализ космограммы)." if req.unknown_time else f"Время: {req.birthtime}, место: {resolved_city}."
-        prompt = f"""Сделай разбор натальной карты по правилам западной классической астрологии.
+            conn.execute("INSERT INTO logs (user_id, mode, details, created_at) VALUES (?, ?, ?, ?)",
+                         (req.user_id, "natal", f"{req.birthdate} {req.city}", datetime.now().isoformat()))
+            conn.commit()
+            book_notes = find_book_hints(search_queries, top_k=5)
+            time_note = "Время неизвестно (анализ космограммы)." if req.unknown_time else f"Время: {req.birthtime}, место: {resolved_city}."
+            prompt = f"""Сделай разбор натальной карты по правилам западной классической астрологии.
 Имя: {req.name}, Дата: {req.birthdate}. {time_note}
 РАСЧЕТЫ (Плацидус):\n{chart_text}\n
 КЛАССИЧЕСКИЕ КНИГИ:\n{book_notes}\n
 ПОРЯДОК РАЗБОРА: 1) Стихии и кресты; 2) Солнце, Луна и Асцендент (если известно время) с оценкой достоинств; 3) Меркурий, Венера, Марс; 4) Юпитер, Сатурн и главные дома; 5) 3 практических совета. Пиши понятно, с эмодзи (2000–2800 символов)."""
-        badge_text = f"🌌 Натальная карта • {req.name}"
+            badge_text = f"🌌 Натальная карта • {req.name}"
 
-    res = client.chat.completions.create(
-        model=AI_MODEL,
-        messages=[
-            {"role": "system", "content": "Ты опытный астролог западной классической школы."},
-            {"role": "user", "content": prompt}
-        ],
-        temperature=0.65
-    )
-    return {"badge": badge_text, "text": res.choices[0].message.content}
+        res = client.chat.completions.create(
+            model=AI_MODEL,
+            messages=[
+                {"role": "system", "content": "Ты опытный астролог западной классической школы."},
+                {"role": "user", "content": prompt}
+            ],
+            temperature=0.65
+        )
+        return {"badge": badge_text, "text": res.choices[0].message.content}
+    except Exception as e:
+        return {"error": f"Ошибка при расчёте: {str(e)}"}
 
 app.mount("/", StaticFiles(directory="static", html=True), name="static")
 bot = Bot(token=BOT_TOKEN)
@@ -211,4 +212,4 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
-                                                              
+    
