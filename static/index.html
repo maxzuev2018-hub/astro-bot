@@ -195,7 +195,7 @@
                             var data = JSON.parse(xhr.responseText);
                             if (data.error) return showErr(data.error);
                             document.getElementById('zodiacBadge').innerText = data.badge;
-                            document.getElementById('resultText').innerText = data.text;
+                            document.getElementById('resultText').innerText = data.text.replace(/\*\*/g, '').replace(/###\s*/g, '');
                             document.getElementById('resultCard').style.display = 'block';
                         } catch (e) { showErr('Ошибка ответа: ' + e.message); }
                     } else {
