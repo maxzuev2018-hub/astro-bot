@@ -45,10 +45,14 @@ if os.path.exists("books"):
         if fname.endswith(".txt"):
             with open(os.path.join("books", fname), "r", encoding="utf-8", errors="ignore") as f:
                 text = f.read()
-                for i in range(0, len(text), 900):
-                    BOOK_CHUNKS.append(text[i:i + 1100])
+                if "### " in text:
+                    sections = [s.strip() for s in text.split("### ") if s.strip()]
+                    BOOK_CHUNKS.extend(sections)
+                else:
+                    for i in range(0, len(text), 900):
+                        BOOK_CHUNKS.append(text[i:i + 1100])
 
-def find_book_hints(queries: list[str], top_k: int = 4) -> str:
+def find_book_hints(queries: list[str], top_k: int = 6) -> str:
     if not BOOK_CHUNKS:
         return "Опирайся на классические западные астрологические трактовки (Птолемей, Лилли, Вронский)."
     scored = []
@@ -57,7 +61,7 @@ def find_book_hints(queries: list[str], top_k: int = 4) -> str:
         score = 0
         for q in queries:
             if q.lower() in chunk_low:
-                score += 5
+                score += 6
             else:
                 words = set(re.findall(r"[а-яА-ЯёЁ]{4,}", q.lower()))
                 score += sum(1 for w in words if w in chunk_low)
@@ -65,7 +69,7 @@ def find_book_hints(queries: list[str], top_k: int = 4) -> str:
             scored.append((score, chunk))
     scored.sort(key=lambda x: x[0], reverse=True)
     best = [c for _, c in scored[:top_k]]
-    return "\n---\n".join(best) if best else BOOK_CHUNKS[0][:1000]
+    return "\n---\n".join(best) if best else BOOK_CHUNKS[0][:1200]
 
 conn = sqlite3.connect("stats.db", check_same_thread=False)
 conn.execute("""
@@ -129,11 +133,13 @@ def calculate_natal_chart(name: str, bdate: str, btime: str, unknown_time: bool,
         ("Венера", subject.venus), ("Марс", subject.mars),
         ("Юпитер", subject.jupiter), ("Сатурн", subject.saturn),
     ]
-    summary_lines, search_queries = [], []
+    summary_lines = []
+    search_queries = ["АЛГОРИТМ РАЗБОРА НАТАЛЬНОЙ КАРТЫ"]
+
     if not unknown_time:
         asc_sign = SIGNS_RU.get(subject.first_house.sign, subject.first_house.sign)
         summary_lines.append(f"• Асцендент (1 дом): {asc_sign} ({round(subject.first_house.position, 1)}°)")
-        search_queries.append(f"Асцендент {SIGNS_IN_RU.get(subject.first_house.sign, '')}")
+        search_queries.append(f"АСЦЕНДЕНТ {SIGNS_IN_RU.get(subject.first_house.sign, '').upper()}")
 
     for p_name, p_obj in planets_info:
         s_ru = SIGNS_RU.get(p_obj.sign, p_obj.sign)
@@ -144,8 +150,9 @@ def calculate_natal_chart(name: str, bdate: str, btime: str, unknown_time: bool,
             summary_lines.append(f"• {p_name}: {s_ru} ({round(p_obj.position, 1)}°){retro}")
         else:
             summary_lines.append(f"• {p_name}: {s_ru} ({round(p_obj.position, 1)}°), {house_num} дом{retro}")
-            search_queries.append(f"{p_name} в {house_num} доме")
-        search_queries.append(f"{p_name} {s_in_ru}")
+            search_queries.append(f"{p_name.upper()} В {house_num} ДОМЕ")
+        search_queries.append(f"{p_name.upper()} {s_in_ru.upper()}")
+        search_queries.append(f"ДОСТОИНСТВА И СЛАБОСТИ {p_name.upper()}")
 
     return "\n".join(summary_lines), search_queries, f"{location.address} ({tz_str})"
 
@@ -158,7 +165,6 @@ async def process_astro(req: AstroReq):
         if req.mode == "forecast":
             zodiac = req.zodiac if req.zodiac else detect_zodiac(req.birthdate)
             cache_key = f"forecast:{req.user_id}:{clean_name}:{zodiac}:{today_str}"
-
             
             cached = conn.execute("SELECT badge, response_text FROM cache WHERE cache_key = ?", (cache_key,)).fetchone()
             if cached:
@@ -188,7 +194,7 @@ async def process_astro(req: AstroReq):
             conn.execute("INSERT INTO logs (user_id, mode, details, created_at) VALUES (?, ?, ?, ?)",
                          (req.user_id, "natal", f"{req.birthdate} {req.city}", datetime.now().isoformat()))
             conn.commit()
-            book_notes = find_book_hints(search_queries, top_k=5)
+            book_notes = find_book_hints(search_queries, top_k=8)
             time_note = "Время неизвестно (анализ космограммы)." if req.unknown_time else f"Время: {req.birthtime}, место: {resolved_city}."
             prompt = f"""Сделай разбор натальной карты по правилам западной классической астрологии.
 Имя: {req.name}, Дата: {req.birthdate}. {time_note}
@@ -200,7 +206,7 @@ async def process_astro(req: AstroReq):
         res = client.chat.completions.create(
             model=AI_MODEL,
             messages=[
-                {"role": "system", "content": "Ты опытный астролог западной классической школы."},
+                {"role": "system", "content": "Ты опытный астролог западной классической школы. Опираешься на точные расчеты и классические труды."},
                 {"role": "user", "content": prompt}
             ],
             temperature=0.65
