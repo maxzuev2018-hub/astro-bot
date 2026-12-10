@@ -52,7 +52,7 @@ if os.path.exists("books"):
                     for i in range(0, len(text), 900):
                         BOOK_CHUNKS.append(text[i:i + 1100])
 
-def find_book_hints(queries: list[str], top_k: int = 6) -> str:
+def find_book_hints(queries: list[str], top_k: int = 8) -> str:
     if not BOOK_CHUNKS:
         return "Опирайся на классические западные астрологические трактовки (Птолемей, Лилли, Вронский)."
     scored = []
@@ -177,7 +177,7 @@ async def process_astro(req: AstroReq):
             prompt = f"""Составь персональный прогноз на сегодня ({today_str}).
 Имя: {req.name}, Знак: {zodiac}, Дата рождения: {req.birthdate or 'не указана'}.
 Опирайся на отрывки книг:\n{book_notes}\n
-Требования: обратись по имени, разбей на блоки (Общий фон дня, Дела и финансы, Отношения, Совет звезд), пиши тепло и без фатализма (800–1100 символов)."""
+Требования: обратись по имени, разбей на блоки с эмодзи (Общий фон дня, Дела и финансы, Отношения, Совет звёзд), пиши тепло, без фатализма и БЕЗ символов ** или # (800–1100 символов)."""
             badge_text = f"✨ {zodiac} • Прогноз на {today_str}"
         else:
             clean_city = req.city.strip().lower()
@@ -195,12 +195,20 @@ async def process_astro(req: AstroReq):
                          (req.user_id, "natal", f"{req.birthdate} {req.city}", datetime.now().isoformat()))
             conn.commit()
             book_notes = find_book_hints(search_queries, top_k=8)
-            time_note = "Время неизвестно (анализ космограммы)." if req.unknown_time else f"Время: {req.birthtime}, место: {resolved_city}."
+
+            if req.unknown_time:
+                time_note = "Время рождения НЕИЗВЕСТНО (строгий анализ только космограммы без Асцендента и без сетки домов!)."
+                step2_rule = "2) Ядро личности: разбор Солнца и Луны в знаках с оценкой их эссенциальных достоинств (обитель, экзальтация, изгнание, падение). Не упоминай Асцендент, его управителя и дома, так как время неизвестно."
+            else:
+                time_note = f"Время рождения: {req.birthtime}, место: {resolved_city}."
+                step2_rule = "2) Ядро личности: разбор Асцендента и его управителя, а также Солнца и Луны (их знаки, дома и эссенциальные достоинства)."
+
             prompt = f"""Сделай разбор натальной карты по правилам западной классической астрологии.
 Имя: {req.name}, Дата: {req.birthdate}. {time_note}
-РАСЧЕТЫ (Плацидус):\n{chart_text}\n
+РАСЧЕТЫ:\n{chart_text}\n
 КЛАССИЧЕСКИЕ КНИГИ:\n{book_notes}\n
-ПОРЯДОК РАЗБОРА: 1) Стихии и кресты; 2) Солнце, Луна и Асцендент (если известно время) с оценкой достоинств; 3) Меркурий, Венера, Марс; 4) Юпитер, Сатурн и главные дома; 5) 3 практических совета. Пиши понятно, с эмодзи (2000–2800 символов)."""
+ПОРЯДОК РАЗБОРА: 1) Стихии и кресты; {step2_rule} 3) Меркурий, Венера, Марс; 4) Юпитер, Сатурн; 5) 3 практических совета.
+Пиши понятным живым языком, используй эмодзи для заголовков, но НЕ используй символы ** и # для разметки (2000–2800 символов)."""
             badge_text = f"🌌 Натальная карта • {req.name}"
 
         res = client.chat.completions.create(
@@ -211,7 +219,7 @@ async def process_astro(req: AstroReq):
             ],
             temperature=0.65
         )
-        answer_text = res.choices[0].message.content
+        answer_text = res.choices[0].message.content.replace("**", "").replace("### ", "").replace("## ", "")
 
         conn.execute("INSERT OR REPLACE INTO cache (cache_key, badge, response_text, created_at) VALUES (?, ?, ?, ?)",
                      (cache_key, badge_text, answer_text, datetime.now().isoformat()))
