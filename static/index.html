@@ -27,6 +27,8 @@
         .action-btn { padding: 14px; border: none; border-radius: 14px; font-size: 15px; font-weight: 600; color: #fff; cursor: pointer; width: 100%; margin-top: 18px; }
         .btn-day { background: linear-gradient(135deg, #6366f1, #8b5cf6); }
         .btn-natal { background: linear-gradient(135deg, #6366f1, #a855f7, #ec4899); }
+        .copy-btn { padding: 11px; border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; font-size: 14px; font-weight: 600; color: #e2e8f0; background: rgba(255,255,255,0.08); cursor: pointer; width: 100%; margin-top: 16px; transition: all 0.2s; }
+        .copy-btn.copied { background: rgba(34, 197, 94, 0.25); border-color: #22c55e; color: #bbf7d0; }
         .hidden { display: none !important; }
         .err-box { display: none; background: rgba(239, 68, 68, 0.25); border: 1px solid #ef4444; color: #fecaca; padding: 12px; border-radius: 12px; font-size: 13px; margin-top: 12px; text-align: center; }
         .loader-box { display: none; text-align: center; padding: 28px 10px; }
@@ -91,6 +93,7 @@
         <div id="resultCard" class="card result-box">
             <div id="zodiacBadge" class="badge"></div>
             <div id="resultText" class="result-text"></div>
+            <button type="button" id="copyBtn" class="copy-btn" onclick="copyResult()">📋 Скопировать текст</button>
         </div>
     </div>
 
@@ -110,6 +113,34 @@
             document.getElementById('tabNatal').classList.toggle('active', !isF);
             document.getElementById('forecastFields').classList.toggle('hidden', !isF);
             document.getElementById('natalFields').classList.toggle('hidden', isF);
+        }
+
+        function copyResult() {
+            var title = document.getElementById('zodiacBadge').innerText;
+            var body = document.getElementById('resultText').innerText;
+            var fullText = title + '\n\n' + body;
+
+            var ta = document.createElement('textarea');
+            ta.value = fullText;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            try { document.execCommand('copy'); } catch (e) {}
+            document.body.removeChild(ta);
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(fullText).catch(function(){});
+            }
+
+            var btn = document.getElementById('copyBtn');
+            btn.innerText = '✅ Скопировано!';
+            btn.classList.add('copied');
+            setTimeout(function() {
+                btn.innerText = '📋 Скопировать текст';
+                btn.classList.remove('copied');
+            }, 2000);
         }
 
         try {
